@@ -27,12 +27,7 @@ object EpubPackageReader {
     private val TEXT_EXTENSIONS = setOf("xhtml", "html", "htm")
     // A heading may be repeated as the first body block; this recognises chapter openers even when
     // the navigation label and the document's own heading spell the title slightly differently.
-    private val CHAPTER_OPENER = Regex(
-        "^(第\\s*[0-9〇零一二三四五六七八九十百千万两]+\\s*[章节卷回部集篇]|" +
-            "(序章|楔子|引子|前言|后记|尾声|终章|番外)|" +
-            "chapter\\s+\\d+)",
-        RegexOption.IGNORE_CASE,
-    )
+    private val CHAPTER_OPENER = ChapterHeading.OPENER
     private val HEADING_PUNCTUATION = Regex("[\\s\\u3000\\p{Punct}，。！？：；、·—…“”‘’（）《》【】]")
     /** Sentence punctuation separates a real opening line from a chapter label. */
     private val SENTENCE_BREAK = Regex("[。！？!?；;，,]")
@@ -195,6 +190,7 @@ object EpubPackageReader {
         val parser = newParser(opf)
         val manifest = HashMap<String, String>()
         val documents = ArrayList<String>()
+        val supplementary = ArrayList<String>()
         var ncx: String? = null
         var nav: String? = null
         var inSpine = false
@@ -220,7 +216,15 @@ object EpubPackageReader {
                     "itemref" -> if (inSpine) {
                         val href = parser.getAttributeValue(null, "idref")?.let(manifest::get)
                         if (href != null && href.substringBefore('#').extension() in TEXT_EXTENSIONS) {
-                            documents += join(directory, href)
+                            // linear="no" marks supplementary content — a copyright page, the
+                            // navigation document, an ad — that the reading order may skip. Turning
+                            // it into chapters is what filled a contents list with page numbers.
+                            val target = join(directory, href)
+                            if (parser.getAttributeValue(null, "linear").equals("no", true)) {
+                                supplementary += target
+                            } else {
+                                documents += target
+                            }
                         }
                     }
                 }
@@ -228,6 +232,8 @@ object EpubPackageReader {
             }
             event = parser.next()
         }
+        // A book that marks every document non-linear is unusual but readable; keep it openable.
+        if (documents.isEmpty()) documents += supplementary
         if (documents.isEmpty()) throw TextBookException("EPUB 里没有可阅读的正文。")
         return PackageInfo(documents, ncx, nav)
     }

@@ -1,6 +1,8 @@
 package com.moyu.reader
 
 import com.moyu.reader.book.EpubPackageReader
+import com.moyu.reader.book.PdfTextBook
+import com.moyu.reader.book.PdfTextCache
 import com.moyu.reader.book.TextBookException
 import com.moyu.reader.book.TextDocument
 import com.moyu.reader.book.TextEncoding
@@ -63,6 +65,89 @@ class TextBookTest {
         val document = TxtParser.read(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
         assertEquals(2, document.chapters.size)
         assertEquals("第一卷 山中", document.chapters[0].title)
+    }
+
+    @Test fun txtRecognisesTheHeadingsTheOtherFormatsAlreadyDid() {
+        // One rule for every format: what opened a chapter in a PDF or an EPUB opens one here too.
+        val text = "第一篇 山中\n山里的清晨来得很慢。\n\n序言\n他推开门。\n\nPart 1\n夜色渐深。\n"
+        val document = TxtParser.read(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
+        assertEquals(3, document.chapters.size)
+        assertEquals("第一篇 山中", document.chapters[0].title)
+        assertEquals("序言", document.chapters[1].title)
+        assertEquals("Part 1", document.chapters[2].title)
+    }
+
+    @Test fun txtDoesNotOpenAChapterOnASentenceThatStartsLikeOne() {
+        val text = "第一章讲的是他离家出走的故事。\n山里的清晨来得很慢。\n"
+        val document = TxtParser.read(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
+        assertEquals(0, document.chapters.size)
+        assertTrue(!document.paragraphs[0].title)
+    }
+
+    @Test fun pdfTextViewSkipsItsContentsPage() {
+        val entry = PdfTextCache.Entry(null, listOf(
+            "第一章 起点",
+            "第二章 行路",
+            "第三章 归途",
+            "第一章 起点",
+            "山里的清晨来得很慢。",
+            "第二章 行路",
+            "夜色渐深。",
+        ), intArrayOf(0, 100))
+        val document = PdfTextBook.document(entry)
+        assertEquals(2, document.chapters.size)
+        assertEquals("第一章 起点", document.chapters[0].title)
+        assertEquals(3, document.chapters[0].paragraphIndex)
+        assertEquals("第二章 行路", document.chapters[1].title)
+        assertEquals(5, document.chapters[1].paragraphIndex)
+    }
+
+    @Test fun pdfTextViewIgnoresBodyTextThatMerelyStartsLikeAChapter() {
+        val entry = PdfTextCache.Entry(null, listOf(
+            "第一章讲的是他离家出走的故事。",
+            "山里的清晨来得很慢。",
+        ), intArrayOf(0, 100))
+        val document = PdfTextBook.document(entry)
+        assertEquals(0, document.chapters.size)
+        assertTrue(!document.paragraphs[0].title)
+    }
+
+    @Test fun epubSkipsNonLinearSpineDocuments() {
+        val document = EpubPackageReader.read(ByteArrayInputStream(zipOf(
+            "META-INF/container.xml" to containerXml(),
+            "OEBPS/content.opf" to opf(
+                manifest = """
+    <item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>
+    <item id="copy" href="copyright.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/>""",
+                spine = """<spine><itemref idref="nav" linear="no"/><itemref idref="copy" linear="no"/>""" +
+                    """<itemref idref="ch1"/><itemref idref="ch2"/></spine>""",
+                version = "3.0",
+            ),
+            "OEBPS/nav.xhtml" to navDocument(),
+            "OEBPS/copyright.xhtml" to """<?xml version="1.0" encoding="UTF-8"?>
+<html><body><p>版权所有，翻印必究。</p></body></html>""",
+            "OEBPS/ch1.xhtml" to chapterOne(),
+            "OEBPS/ch2.xhtml" to chapterTwo(),
+        )))
+        assertEquals(2, document.chapters.size)
+        assertEquals("第一章 起点", document.chapters[0].title)
+        assertTrue(document.paragraphs.none { it.text.contains("版权所有") })
+    }
+
+    @Test fun epubStillOpensWhenEverySpineDocumentIsNonLinear() {
+        val document = EpubPackageReader.read(ByteArrayInputStream(zipOf(
+            "META-INF/container.xml" to containerXml(),
+            "OEBPS/content.opf" to opf(
+                manifest = """<item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>""",
+                spine = """<spine><itemref idref="ch1" linear="no"/></spine>""",
+                version = "3.0",
+            ),
+            "OEBPS/ch1.xhtml" to chapterOne(),
+        )))
+        assertEquals(1, document.chapters.size)
+        assertEquals("第一章 起点", document.chapters[0].title)
     }
 
     @Test fun txtFallsBackToGbkWhenUtf8Fails() {

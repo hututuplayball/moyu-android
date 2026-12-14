@@ -172,7 +172,8 @@ internal fun ReaderToolRow(
                 onPanel(ReaderPanel.Speech)
             }
         }
-        ReaderTool(Icons.Rounded.ScreenRotation, "横屏", landscape, Modifier.weight(1f)) {
+        // The label names what the tap does next, so it has to follow the orientation.
+        ReaderTool(Icons.Rounded.ScreenRotation, if (landscape) "竖屏" else "横屏", landscape, Modifier.weight(1f)) {
             onLandscape(!landscape)
         }
     }

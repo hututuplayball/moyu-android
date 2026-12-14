@@ -100,9 +100,9 @@ class TextDocumentCache(private val directory: File) {
 
     private companion object {
         const val MAGIC = "MOYU-TEXT-DOC"
-        // v4: source line breaks between Chinese characters no longer become spaces, and a TXT
-        // contents page no longer opens chapters.
-        const val VERSION = 4
+        // v5: one chapter rule for TXT, PDF text and EPUB, non-linear spine documents skipped, and
+        // a contents page no longer opens chapters in the PDF text view either.
+        const val VERSION = 5
         const val MAX_PARAGRAPHS = 1_000_000
         const val MAX_PARAGRAPH_BYTES = 8 * 1024 * 1024
         const val MAX_CHARS = 64 * 1024 * 1024

@@ -23,6 +23,9 @@ signing.properties
 # apksigner 的签名副本，跟 APK 一样属于本地产物
 *.idsig
 output.json
+.ui-after
+.ui-before
+.workbuddy
 
 # ==== IDE / 系统 ====
 .idea/

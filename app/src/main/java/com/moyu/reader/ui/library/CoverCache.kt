@@ -39,6 +39,8 @@ import com.moyu.reader.data.FORMAT_ARCHIVE
 import com.moyu.reader.data.FORMAT_EPUB
 import com.moyu.reader.data.FORMAT_FOLDER
 import com.moyu.reader.data.FORMAT_TEXT
+import com.moyu.reader.ui.MoyuRadius
+import com.moyu.reader.ui.MoyuStroke
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -91,12 +93,15 @@ internal fun PdfCover(book: BookEntity, modifier: Modifier = Modifier) {
         if (decoded != null) coverCache.put(cacheKey, decoded)
         bitmap = decoded
     }
-    Surface(modifier, shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))) {
+    Surface(modifier, shape = RoundedCornerShape(MoyuRadius.inset), color = MaterialTheme.colorScheme.surfaceContainer,
+        border = MoyuStroke) {
         val cover = bitmap
         if (cover != null) {
-            Image(cover.asImageBitmap(), null, contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().padding(5.dp).clip(RoundedCornerShape(5.dp)).background(Color.White))
+            // A cover fills its tile edge to edge. Fitting it inside a white margin left every tile a
+            // different band of white around its artwork, which is what made a grid of covers look
+            // ragged rather than like one shelf.
+            Image(cover.asImageBitmap(), null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize())
         } else {
             Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

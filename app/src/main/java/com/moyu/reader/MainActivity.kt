@@ -52,6 +52,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.moyu.reader.data.KIND_COMIC
 import com.moyu.reader.data.KIND_EBOOK
+import com.moyu.reader.ui.AppShell
+import com.moyu.reader.ui.AppTab
 import com.moyu.reader.ui.LocalMoyuReduceMotion
 import com.moyu.reader.ui.MoyuTheme
 import com.moyu.reader.ui.PaperSnackbar
@@ -118,6 +120,9 @@ class MainActivity : ComponentActivity() {
             val initializing by vm.initializing.collectAsStateWithLifecycle()
             val unavailable by vm.unavailable.collectAsStateWithLifecycle()
             var showSplash by rememberSaveable { mutableStateOf(true) }
+            // Which area the shell is showing. The reader is not one of them: it takes the whole
+            // window and brings its own chrome.
+            var tab by rememberSaveable { mutableStateOf(AppTab.Reading) }
             // The shelf is large to compose; defer it one frame so the launch screen paints immediately.
             var shelfVisible by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
@@ -150,15 +155,15 @@ class MainActivity : ComponentActivity() {
                         targetState = screen,
                         transitionSpec = {
                             val duration = if (motion && initialState != "loading") 240 else 0
-                            // Entering a screen slides in from the right; returning slides back left.
-                            val direction = if (targetState == "library") -1 else 1
+                            // Opening a book slides in from the right; returning slides back left.
+                            val direction = if (targetState == "reader") 1 else -1
                             (slideInHorizontally(tween(duration)) { it / 4 * direction } + fadeIn(tween(duration)))
                                 .togetherWith(slideOutHorizontally(tween(duration)) { -it / 4 * direction } + fadeOut(tween(duration)))
                         },
                         label = "navigation",
                     ) { destination ->
-                        when (destination) {
-                            "reader" -> book?.let { selected ->
+                        if (destination == "reader") {
+                            book?.let { selected ->
                                 ReaderScreen(selected, vm.library, preferences, brightness,
                                     vm::backToLibrary, vm::updatePosition, vm::toggleBookmark, vm::setBrightness,
                                     vm::setRightToLeft, onTextReading = vm::setTextReading,
@@ -167,55 +172,69 @@ class MainActivity : ComponentActivity() {
                                     speechPreferences = speech, onSpeech = vm::setSpeech,
                                     onSpeechBackground = vm::setSpeechBackground)
                             }
-                            "settings" -> SettingsScreen(
-                                preferences = preferences,
-                                onBack = vm::backToLibrary,
-                                onTheme = vm::setTheme,
-                                onDefaultMode = vm::setDefaultMode,
-                                onRightToLeft = vm::setRightToLeft,
-                                onKeepScreenOn = vm::setKeepScreenOn,
-                                version = BuildConfig.VERSION_NAME,
-                                onPrefetchRadius = vm::setPrefetchRadius,
-                            )
-                            "library" -> LibraryScreen(
-                                books = books,
-                                importing = importing,
-                                kind = libraryKind,
-                                onKind = vm::setLibraryKind,
-                                onImport = {
-                                    comicImporter.launch(arrayOf(
-                                        "application/pdf",
-                                        "application/zip",
-                                        "application/x-zip-compressed",
-                                        "application/vnd.comicbook+zip",
-                                        "application/x-cbz",
-                                        // A comic can also arrive as a fixed-layout EPUB.
-                                        "application/epub+zip",
-                                        "application/octet-stream",
-                                    ))
-                                },
-                                onImportEbook = {
-                                    ebookImporter.launch(arrayOf(
-                                        "application/pdf",
-                                        "application/epub+zip",
-                                        "application/zip",
-                                        "text/plain",
-                                        "application/octet-stream",
-                                    ))
-                                },
-                                onOpen = vm::open,
-                                onSettings = vm::showSettings,
-                                groups = groups,
-                                onCreateGroup = vm::createGroup,
-                                onRenameGroup = vm::renameGroup,
-                                onDeleteGroup = vm::deleteGroup,
-                                onMoveBooks = vm::moveBooks,
-                                onReorderBooks = vm::reorderBooks,
-                                onReorderGroups = vm::reorderGroups,
-                                onDeleteBooks = vm::deleteBooks,
-                                unavailable = unavailable,
-                            )
-                            else -> Box(Modifier.fillMaxSize())
+                        } else {
+                            // Everything else lives inside the shell: content in the middle, the
+                            // bottom bar belongs to navigation only.
+                            AppShell(tab = tab, onTab = { tab = it }) {
+                                AnimatedContent(
+                                    targetState = tab,
+                                    transitionSpec = {
+                                        val duration = if (motion) 160 else 0
+                                        fadeIn(tween(duration)) togetherWith fadeOut(tween(duration / 2))
+                                    },
+                                    label = "tabs",
+                                ) { current ->
+                                    when (current) {
+                                        AppTab.Reading -> LibraryScreen(
+                                            books = books,
+                                            importing = importing,
+                                            kind = libraryKind,
+                                            onKind = vm::setLibraryKind,
+                                            onImport = {
+                                                comicImporter.launch(arrayOf(
+                                                    "application/pdf",
+                                                    "application/zip",
+                                                    "application/x-zip-compressed",
+                                                    "application/vnd.comicbook+zip",
+                                                    "application/x-cbz",
+                                                    // A comic can also arrive as a fixed-layout EPUB.
+                                                    "application/epub+zip",
+                                                    "application/octet-stream",
+                                                ))
+                                            },
+                                            onImportEbook = {
+                                                ebookImporter.launch(arrayOf(
+                                                    "application/pdf",
+                                                    "application/epub+zip",
+                                                    "application/zip",
+                                                    "text/plain",
+                                                    "application/octet-stream",
+                                                ))
+                                            },
+                                            onOpen = vm::open,
+                                            groups = groups,
+                                            onCreateGroup = vm::createGroup,
+                                            onRenameGroup = vm::renameGroup,
+                                            onDeleteGroup = vm::deleteGroup,
+                                            onMoveBooks = vm::moveBooks,
+                                            onReorderBooks = vm::reorderBooks,
+                                            onReorderGroups = vm::reorderGroups,
+                                            onDeleteBooks = vm::deleteBooks,
+                                            unavailable = unavailable,
+                                        )
+                                        AppTab.Settings -> SettingsScreen(
+                                            preferences = preferences,
+                                            onBack = { tab = AppTab.Reading },
+                                            onTheme = vm::setTheme,
+                                            onDefaultMode = vm::setDefaultMode,
+                                            onRightToLeft = vm::setRightToLeft,
+                                            onKeepScreenOn = vm::setKeepScreenOn,
+                                            version = BuildConfig.VERSION_NAME,
+                                            onPrefetchRadius = vm::setPrefetchRadius,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                     AnimatedVisibility(
@@ -225,8 +244,10 @@ class MainActivity : ComponentActivity() {
                     ) {
                         SplashScreen(ready = !initializing, onFinished = { showSplash = false })
                     }
+                    // One host for every screen, the reader included. The shell's bottom bar is 60dp
+                    // tall, so a notice raised over the shelf or settings has to clear it.
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                        .padding(bottom = 20.dp)) { data ->
+                        .padding(bottom = if (screen == "reader") 20.dp else 80.dp)) { data ->
                         PaperSnackbar(data.visuals.message)
                     }
                     // A file opened from another app asks where it goes before anything is

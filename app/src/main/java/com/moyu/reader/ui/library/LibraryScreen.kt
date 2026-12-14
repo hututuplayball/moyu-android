@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,6 +78,8 @@ import com.moyu.reader.data.KIND_COMIC
 import com.moyu.reader.data.KIND_EBOOK
 import com.moyu.reader.ui.LocalMoyuReduceMotion
 import com.moyu.reader.ui.LibraryOrder
+import com.moyu.reader.ui.MoyuRadius
+import com.moyu.reader.ui.MoyuSpace
 import com.moyu.reader.ui.moveBookInOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -102,7 +106,6 @@ fun LibraryScreen(
     importing: Boolean,
     onImport: () -> Unit,
     onOpen: (BookEntity) -> Unit,
-    onSettings: () -> Unit,
     groups: List<GroupEntity>,
     onCreateGroup: (String, Int) -> Unit,
     onRenameGroup: (String, String) -> Unit,
@@ -470,7 +473,12 @@ fun LibraryScreen(
         }
     }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets.safeDrawing) { insets ->
+    // The shell owns the bottom inset now: asking for the top and sides only keeps the shelf from
+    // reserving the navigation bar's height a second time.
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+    ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets).onSizeChanged { pageWidth = it.width }) {
             Column(Modifier.fillMaxSize().graphicsLayer {
                 translationX = pageSlide
@@ -503,7 +511,6 @@ fun LibraryScreen(
                                 },
                                 onFocusHandled = { requestSearchFocus = false },
                                 onImport = openImport,
-                                onSettings = onSettings,
                             )
                             LibraryKindSwitch(
                                 pagerState = kindPagerState,
@@ -613,22 +620,24 @@ fun LibraryScreen(
                                         }
                                     }
                                 },
-                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp,
-                                bottom = gridBottomPadding),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
+                            contentPadding = PaddingValues(start = MoyuSpace.gutter, end = MoyuSpace.gutter,
+                                top = MoyuSpace.snug, bottom = gridBottomPadding),
+                            horizontalArrangement = Arrangement.spacedBy(MoyuSpace.snug),
+                            verticalArrangement = Arrangement.spacedBy(MoyuSpace.roomy),
                         ) {
                             if (importing) item(key = "importing", span = { GridItemSpan(maxLineSpan) }) { ImportStatus() }
                             if (scopeId == null) {
                                 if (query.isNotBlank()) {
                                     if (pageSearchResults.isEmpty()) {
                                         item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                                            LibraryEmptyState(false, true, importing, openImport, { query = "" }, false,
+                                            LibraryEmptyState(false, true, importing, openImport, { query = "" },
                                                 kind = pageKind)
                                         }
                                     } else {
                                         item(key = "search-label", span = { GridItemSpan(maxLineSpan) }) {
-                                            Text("搜索结果 · ${pageSearchResults.size} 本", Modifier.padding(start = 4.dp),
-                                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text("搜索结果 · ${pageSearchResults.size} 本",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                         items(pageSearchResults, key = { "book:${it.id}" }, contentType = { "book" }) { book ->
                                             BookTile(book, false, false, book.id in unavailable, kind = pageKind,
@@ -637,7 +646,7 @@ fun LibraryScreen(
                                     }
                                 } else if (pageBooks.isEmpty() && pageGroups.isEmpty()) {
                                     item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                                        LibraryEmptyState(true, false, importing, openImport, {}, false,
+                                        LibraryEmptyState(true, false, importing, openImport, {},
                                             Modifier.heightIn(min = emptyAreaMinHeight), kind = pageKind)
                                     }
                                 } else {
@@ -679,7 +688,7 @@ fun LibraryScreen(
                                 }
                             } else if (visibleBooks.isEmpty()) {
                                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                                    LibraryEmptyState(false, false, importing, openImport, { navigate(null) }, true,
+                                    LibraryEmptyState(false, false, importing, openImport, { navigate(null) },
                                         Modifier.heightIn(min = emptyAreaMinHeight), kind = pageKind)
                                 }
                             } else {
@@ -725,7 +734,7 @@ fun LibraryScreen(
                                         scaleX = liftScale
                                         scaleY = liftScale
                                         shadowElevation = if (reduceMotion) 0f else 14.dp.toPx()
-                                        shape = RoundedCornerShape(18.dp)
+                                        shape = RoundedCornerShape(MoyuRadius.card)
                                     }.clearAndSetSemantics {},
                             )
                         } else {
@@ -737,7 +746,7 @@ fun LibraryScreen(
                                         scaleX = liftScale
                                         scaleY = liftScale
                                         shadowElevation = if (reduceMotion) 0f else 12.dp.toPx()
-                                        shape = RoundedCornerShape(10.dp)
+                                        shape = RoundedCornerShape(MoyuRadius.inset)
                                     }.clearAndSetSemantics {})
                             }
                         }

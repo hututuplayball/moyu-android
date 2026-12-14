@@ -88,7 +88,7 @@ internal fun PaperAction(
     icon: ImageVector? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(13.dp)
+    val shape = RoundedCornerShape(MoyuRadius.control)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed && enabled) 0.975f else 1f,
@@ -103,7 +103,7 @@ internal fun PaperAction(
     val stroke = when {
         !enabled -> BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f))
         primary || destructive -> null
-        else -> BorderStroke(1.dp, colors.outlineVariant)
+        else -> MoyuStroke
     }
     val foreground = when {
         !enabled -> colors.onSurfaceVariant.copy(alpha = 0.45f)
@@ -118,10 +118,10 @@ internal fun PaperAction(
             .then(if (stroke != null) Modifier.border(stroke, shape) else Modifier)
             .clickable(interactionSource = interaction, indication = null,
                 enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = MoyuSpace.roomy, vertical = MoyuSpace.snug),
         contentAlignment = Alignment.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MoyuSpace.tight)) {
             if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = foreground)
             Text(label, style = MaterialTheme.typography.labelLarge, color = foreground, textAlign = TextAlign.Center)
         }
@@ -144,7 +144,7 @@ internal fun PaperIconAction(
         label = "icon press",
     )
     Box(
-        modifier = modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(background)
+        modifier = modifier.size(48.dp).clip(RoundedCornerShape(MoyuRadius.control)).background(background)
             .clickable(interactionSource = interaction, indication = null,
                 enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
@@ -163,10 +163,10 @@ internal fun PaperChoice(label: String, selected: Boolean, onClick: () -> Unit, 
         label = "paper choice",
     )
     Box(
-        modifier = modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(background)
+        modifier = modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(MoyuRadius.control)).background(background)
             .selectable(selected = selected, role = Role.RadioButton,
                 interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = MoyuSpace.snug, vertical = MoyuSpace.snug),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -193,8 +193,8 @@ internal fun PaperSegmented(
     val reduceMotion = LocalMoyuReduceMotion.current
     val gap = 3.dp
     val height = 48.dp
-    val shape = RoundedCornerShape(14.dp)
-    val segmentShape = RoundedCornerShape(11.dp)
+    val shape = RoundedCornerShape(MoyuRadius.control)
+    val segmentShape = RoundedCornerShape(MoyuRadius.inset)
     val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     BoxWithConstraints(
         modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer)
@@ -239,11 +239,11 @@ internal fun PaperTextField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(MoyuRadius.control)
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val stroke by animateColorAsState(
-        if (focused) colors.primary.copy(alpha = 0.7f) else colors.outlineVariant.copy(alpha = 0.75f),
+        if (focused) colors.primary.copy(alpha = 0.7f) else MoyuStrokeColor,
         animationSpec = if (LocalMoyuReduceMotion.current) snap() else tween(160),
         label = "field stroke",
     )
@@ -251,7 +251,7 @@ internal fun PaperTextField(
         Modifier.fillMaxWidth().clip(shape)
             .background(if (focused) colors.surface else colors.surfaceContainerLow)
             .border(1.dp, stroke, shape)
-            .padding(start = 16.dp, end = if (trailing == null) 16.dp else 4.dp),
+            .padding(start = MoyuSpace.roomy, end = if (trailing == null) MoyuSpace.roomy else MoyuSpace.hair),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
@@ -280,15 +280,15 @@ internal fun PaperTextField(
 
 @Composable
 internal fun PaperDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    HorizontalDivider(modifier, color = MoyuStrokeColor)
 }
 
 /** Paper-toned snackbar row; replaces the stock Material pill. */
 @Composable
 internal fun PaperSnackbar(message: String) {
-    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.inverseSurface,
+    Surface(shape = RoundedCornerShape(MoyuRadius.control), color = MaterialTheme.colorScheme.inverseSurface,
         shadowElevation = 8.dp) {
-        Text(message, Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+        Text(message, Modifier.padding(horizontal = 18.dp, vertical = MoyuSpace.snug),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.inverseOnSurface)
     }
 }
@@ -328,7 +328,7 @@ internal fun PaperSheetRow(
             color = colors.onSurfaceVariant)
         if (selected) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = colors.primary)
         if (trailingIcon != null && onTrailingClick != null) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(MoyuRadius.control))
                 .clickable(role = Role.Button, onClick = onTrailingClick)
                 .semantics { contentDescription = trailingLabel ?: label },
                 contentAlignment = Alignment.Center) {
@@ -418,13 +418,14 @@ internal fun PaperModal(
                     alpha = if (reduceMotion) 1f else reveal
                     translationY = if (reduceMotion) 0f else (1f - reveal) * 12.dp.toPx()
                 },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(MoyuRadius.card),
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 8.dp,
         ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.padding(MoyuSpace.gutter), verticalArrangement = Arrangement.spacedBy(MoyuSpace.roomy)) {
                 // Keep actions reachable while the keyboard or large text reduces the body viewport.
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(MoyuSpace.roomy)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                     content()
                 }

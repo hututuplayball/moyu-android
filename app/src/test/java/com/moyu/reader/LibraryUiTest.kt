@@ -61,19 +61,18 @@ class LibraryUiTest {
     private val travel = GroupEntity("travel", "远行", 1, updatedAt = 10)
     private var dispatchBack: () -> Unit = {}
 
-    @Test fun emptyLibraryImportsAndOpensSettings() {
+    @Test fun emptyLibraryImportsFromTheShelf() {
         var imports = 0
-        var settings = 0
-        showLibrary(onImport = { imports++ }, onSettings = { settings++ })
+        showLibrary(onImport = { imports++ })
         compose.onNodeWithText("墨屿").assertIsDisplayed()
-        compose.onNodeWithText("方寸之间，自有山海。").assertExists()
+        // The tagline is deliberately absent here: the shelf is opened many times a day, so the
+        // signature line lives on the settings page instead of becoming furniture on every visit.
+        compose.onNodeWithText("方寸之间，自有山海。").assertDoesNotExist()
         compose.onNodeWithText("让第一本漫画书，住进墨屿").assertExists()
         // The open shelf decides the format, so no second "导入" sheet may appear.
         compose.onNodeWithText("导入漫画").performClick()
         compose.onNodeWithText("漫画文件").assertDoesNotExist()
         assertEquals(1, imports)
-        compose.onNodeWithContentDescription("设置").performClick()
-        assertEquals(1, settings)
 
         compose.onNodeWithContentDescription("导入书籍").performClick()
         assertEquals(2, imports)
@@ -358,7 +357,10 @@ class LibraryUiTest {
         compose.onNodeWithTag("settings-list").performScrollToIndex(1)
         compose.onNodeWithText("深色").performClick().assertIsSelected()
         assertEquals("dark", prefs.value.theme)
-        compose.onNodeWithContentDescription("返回书架").performClick()
+        // Settings is an area under the bottom bar, not a pushed page: there is no back arrow, and
+        // the hardware back is what leaves it.
+        compose.onNodeWithContentDescription("返回书架").assertDoesNotExist()
+        compose.runOnIdle { dispatchBack() }
         assertTrue(returned)
     }
 
@@ -376,7 +378,7 @@ class LibraryUiTest {
         compose.runOnIdle { dispatchBack() }
         compose.onNodeWithText("把书留在岸上，把灯留给你。").assertDoesNotExist()
         assertFalse(leftSettings)
-        compose.onNodeWithContentDescription("返回书架").performClick()
+        compose.runOnIdle { dispatchBack() }
         assertTrue(leftSettings)
     }
 
@@ -716,7 +718,6 @@ class LibraryUiTest {
         importing: Boolean = false,
         onImport: () -> Unit = {},
         onOpen: (BookEntity) -> Unit = {},
-        onSettings: () -> Unit = {},
         onCreateGroup: (String, Int) -> Unit = { _, _ -> },
         onRenameGroup: (String, String) -> Unit = { _, _ -> },
         onDeleteGroup: (String) -> Unit = {},
@@ -735,7 +736,7 @@ class LibraryUiTest {
             MoyuTheme(ReaderPreferences()) {
                 LibraryScreen(books = books(), importing = importing, onImport = onImport,
                     onOpen = onOpen,
-                    onSettings = onSettings, groups = groups(), onCreateGroup = onCreateGroup,
+                    groups = groups(), onCreateGroup = onCreateGroup,
                     onRenameGroup = onRenameGroup, onDeleteGroup = onDeleteGroup, onMoveBooks = onMoveBooks,
                     onReorderBooks = onReorder, onReorderGroups = onReorderGroups, onDeleteBooks = onDeleteBooks,
                     unavailable = unavailable, kind = kind(), onKind = onKind,

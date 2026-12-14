@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -37,7 +39,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +73,6 @@ import com.moyu.reader.data.MAX_PREFETCH_RADIUS
 import com.moyu.reader.data.MIN_PREFETCH_RADIUS
 import com.moyu.reader.data.PRESET_PREFETCH_RADIUS
 import com.moyu.reader.data.ReaderPreferences
-
 @Composable
 fun SettingsScreen(
     preferences: ReaderPreferences,
@@ -95,7 +95,12 @@ fun SettingsScreen(
     val reduceMotion = LocalMoyuReduceMotion.current
     BackHandler(enabled = authorPage) { authorPage = false }
     BackHandler(enabled = !authorPage && !wechatQr && customRadius == 0, onBack = onBack)
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets.safeDrawing) { insets ->
+    // The shell owns the bottom inset now: asking for the top and sides only keeps this page from
+    // reserving the navigation bar's height a second time.
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+    ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
             AnimatedContent(
                 targetState = authorPage,
@@ -111,7 +116,7 @@ fun SettingsScreen(
                 if (letter) {
                     AuthorPage(onBack = { authorPage = false })
                 } else {
-                    SettingsList(preferences, onBack, onTheme, onDefaultMode, onRightToLeft, onKeepScreenOn,
+                    SettingsList(preferences, onTheme, onDefaultMode, onRightToLeft, onKeepScreenOn,
                         version, onPrefetchRadius, listState, onOpenAuthor = { authorPage = true },
                         onOpenWechat = { wechatQr = true },
                         onOpenPrefetchCustom = {
@@ -138,7 +143,6 @@ fun SettingsScreen(
 @Composable
 private fun SettingsList(
     preferences: ReaderPreferences,
-    onBack: () -> Unit,
     onTheme: (String) -> Unit,
     onDefaultMode: (String) -> Unit,
     onRightToLeft: (Boolean) -> Unit,
@@ -151,21 +155,19 @@ private fun SettingsList(
     onOpenPrefetchCustom: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PaperIconAction(Icons.AutoMirrored.Outlined.ArrowBack, "返回书架", onBack)
-            Text("设置", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp))
-        }
-        PaperDivider(Modifier.padding(horizontal = 20.dp))
+        // No title row: the bottom bar already names this area, and the first section is the
+        // heading a reader is looking for. A header here would only repeat the tab label.
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().testTag("settings-list"),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+            contentPadding = PaddingValues(start = MoyuSpace.gutter, end = MoyuSpace.gutter,
+                top = MoyuSpace.gutter, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(MoyuSpace.gutter),
         ) {
             item(key = "reading") {
                 SettingsSection("阅读") {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("默认翻页方式", Modifier.padding(start = 6.dp, top = 4.dp, bottom = 6.dp),
+                    Column(Modifier.padding(MoyuSpace.snug), verticalArrangement = Arrangement.spacedBy(MoyuSpace.hair)) {
+                        Text("默认翻页方式", Modifier.padding(start = 6.dp, top = MoyuSpace.hair, bottom = 6.dp),
                             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         ModeOption("上下连续", "整本书连成一条长页，连续下滑，适合条漫",
                             preferences.defaultMode == "vertical") { onDefaultMode("vertical") }
@@ -191,7 +193,7 @@ private fun SettingsList(
             }
             item(key = "appearance") {
                 SettingsSection("外观") {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(MoyuSpace.roomy), verticalArrangement = Arrangement.spacedBy(MoyuSpace.tight)) {
                         Text("主题", style = MaterialTheme.typography.titleMedium)
                         PaperSegmented(
                             listOf("system" to "跟随系统", "light" to "浅色", "dark" to "深色"),
@@ -204,8 +206,8 @@ private fun SettingsList(
             item(key = "author") { AuthorSettingsSection(onOpenAuthor) }
             item(key = "about") {
                 SettingsSection("关于墨屿") {
-                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(Modifier.padding(MoyuSpace.roomy), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MoyuSpace.snug)) {
                         MoyuAppIcon(size = 52.dp)
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("墨屿", style = MaterialTheme.typography.titleMedium)
@@ -216,7 +218,7 @@ private fun SettingsList(
                     PaperDivider(Modifier.padding(horizontal = 16.dp))
                     Text(
                         "海把故事推上岸，墨把它们留在纸上。\n你读到哪一页，哪一页就为你亮着灯。",
-                        Modifier.padding(18.dp),
+                        Modifier.padding(MoyuSpace.roomy),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = FontFamily.Serif, lineHeight = 26.sp,
                         ),
@@ -234,7 +236,7 @@ private fun PrefetchBlock(radius: Int, onPick: (Int) -> Unit, onCustom: () -> Un
     val colors = MaterialTheme.colorScheme
     val value = radius.coerceIn(MIN_PREFETCH_RADIUS, MAX_PREFETCH_RADIUS)
     val custom = value > PRESET_PREFETCH_RADIUS
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(MoyuSpace.roomy), verticalArrangement = Arrangement.spacedBy(MoyuSpace.tight)) {
         Text("页面预渲染", style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
         PaperSegmented(
             // Once custom is active the segment carries its real depth, so the value is never hidden.
@@ -290,10 +292,12 @@ private fun PrefetchCustomModal(initial: Int, onDismiss: () -> Unit, onConfirm: 
 
 @Composable
 internal fun SettingsSection(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, Modifier.padding(start = 4.dp).semantics { heading() },
+    Column(verticalArrangement = Arrangement.spacedBy(MoyuSpace.tight)) {
+        // No start padding: the list already insets this row by the page gutter, so an extra 4dp
+        // put the title to the right of the card it introduces.
+        Text(title, Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+        Surface(shape = RoundedCornerShape(MoyuRadius.card), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxWidth()) { content() }
         }
     }
@@ -304,12 +308,12 @@ internal fun SettingsSection(title: String, content: @Composable () -> Unit) {
 private fun ModeOption(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(MoyuRadius.control))
             .background(if (selected) colors.primaryContainer.copy(alpha = 0.6f) else Color.Transparent)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick,
                 interactionSource = remember { MutableInteractionSource() }, indication = null)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = MoyuSpace.snug, vertical = MoyuSpace.snug),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MoyuSpace.snug),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge,
@@ -338,15 +342,15 @@ private fun SettingsToggle(title: String, checked: Boolean, onCheckedChange: (Bo
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange,
                 interactionSource = remember { MutableInteractionSource() }, indication = null)
             .semantics { stateDescription = if (checked) "已开启" else "已关闭" }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = MoyuSpace.roomy, vertical = MoyuSpace.snug),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MoyuSpace.snug),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // Exclude decoration so accessibility exposes only the row's switch action.
-        Box(Modifier.width(38.dp).heightIn(min = 24.dp).clip(RoundedCornerShape(12.dp)).background(trackColor)
+        Box(Modifier.width(38.dp).heightIn(min = 24.dp).clip(RoundedCornerShape(MoyuRadius.control)).background(trackColor)
             .padding(3.dp).clearAndSetSemantics {}) {
             Box(Modifier.offset { IntOffset(thumbOffset.roundToPx(), 0) }.size(18.dp).clip(RoundedCornerShape(9.dp))
                 .background(if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.surface))
@@ -355,4 +359,4 @@ private fun SettingsToggle(title: String, checked: Boolean, onCheckedChange: (Bo
 }
 
 @Composable
-private fun SettingsDivider() = PaperDivider(Modifier.padding(horizontal = 16.dp))
+private fun SettingsDivider() = PaperDivider(Modifier.padding(horizontal = MoyuSpace.roomy))

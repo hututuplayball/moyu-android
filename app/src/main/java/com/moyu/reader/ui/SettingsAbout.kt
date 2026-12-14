@@ -167,7 +167,7 @@ private fun ResourceRow(resource: ReadingResource, onOpen: (ReadingResource) -> 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(colors.tertiaryContainer),
+            Modifier.size(42.dp).clip(RoundedCornerShape(MoyuRadius.control)).background(colors.tertiaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(resource.icon, null, Modifier.size(20.dp), tint = colors.onTertiaryContainer)
@@ -218,7 +218,7 @@ internal fun AuthorPage(onBack: () -> Unit) {
                 }
             }
             item(key = "letter") {
-                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Surface(shape = RoundedCornerShape(MoyuRadius.card), color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         MoyuAuthor.paragraphs.forEach { paragraph ->
@@ -245,7 +245,7 @@ internal fun AuthorPage(onBack: () -> Unit) {
 @Composable
 private fun WechatQrCard() {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(20.dp), color = colors.primaryContainer.copy(alpha = 0.55f)) {
+    Surface(shape = RoundedCornerShape(MoyuRadius.card), color = colors.primaryContainer.copy(alpha = 0.55f)) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -255,7 +255,7 @@ private fun WechatQrCard() {
                 color = colors.onPrimaryContainer.copy(alpha = 0.7f))
             Text(MoyuAuthor.wechatName, style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif),
                 color = colors.onPrimaryContainer)
-            Surface(shape = RoundedCornerShape(14.dp), color = Color.White) {
+            Surface(shape = RoundedCornerShape(MoyuRadius.control), color = Color.White) {
                 Image(
                     painterResource(R.drawable.moyu_wechat_qr), "公众号二维码",
                     Modifier.padding(10.dp).size(148.dp),
@@ -280,7 +280,7 @@ internal fun WechatQrModal(onDismiss: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(shape = RoundedCornerShape(14.dp), color = Color.White) {
+            Surface(shape = RoundedCornerShape(MoyuRadius.control), color = Color.White) {
                 Image(
                     painterResource(R.drawable.moyu_wechat_qr), "公众号二维码",
                     Modifier.padding(10.dp).size(184.dp),

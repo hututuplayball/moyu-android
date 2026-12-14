@@ -42,7 +42,7 @@ class LibraryVisualTest {
         compose.setContent {
             MoyuTheme(ReaderPreferences()) {
                 LibraryScreen(books = listOf(first, second), importing = false, onImport = {}, onOpen = {},
-                    onSettings = {}, groups = listOf(GroupEntity("islands", "海岛", 0)),
+                    groups = listOf(GroupEntity("islands", "海岛", 0)),
                     onCreateGroup = { _, _ -> }, onRenameGroup = { _, _ -> }, onDeleteGroup = {},
                     onMoveBooks = { _, _ -> }, onReorderBooks = { true }, onReorderGroups = { true },
                     onDeleteBooks = {})
@@ -69,7 +69,7 @@ class LibraryVisualTest {
         compose.setContent {
             MoyuTheme(ReaderPreferences()) {
                 LibraryScreen(books = books, importing = false, onImport = {}, onOpen = {},
-                    onSettings = {}, groups = listOf(GroupEntity("islands", "海岛", 0)),
+                    groups = listOf(GroupEntity("islands", "海岛", 0)),
                     onCreateGroup = { _, _ -> }, onRenameGroup = { _, _ -> }, onDeleteGroup = {},
                     onMoveBooks = { _, _ -> }, onReorderBooks = { true }, onReorderGroups = { true },
                     onDeleteBooks = {})
@@ -95,7 +95,7 @@ class LibraryVisualTest {
         compose.setContent {
             MoyuTheme(ReaderPreferences()) {
                 LibraryScreen(books = comics + ebooks, importing = false, onImport = {}, onOpen = {},
-                    onSettings = {}, groups = listOf(
+                    groups = listOf(
                         GroupEntity("islands", "海岛", 0),
                         GroupEntity("essays", "随笔", 1, kind = KIND_EBOOK),
                         GroupEntity("history", "历史", 2, kind = KIND_EBOOK),
@@ -118,7 +118,7 @@ class LibraryVisualTest {
         compose.setContent {
             MoyuTheme(ReaderPreferences()) {
                 LibraryScreen(books = listOf(first, second), importing = false, onImport = {}, onOpen = {},
-                    onSettings = {}, groups = listOf(GroupEntity("islands", "海岛", 0)),
+                    groups = listOf(GroupEntity("islands", "海岛", 0)),
                     onCreateGroup = { _, _ -> }, onRenameGroup = { _, _ -> }, onDeleteGroup = {},
                     onMoveBooks = { _, _ -> }, onReorderBooks = { true }, onReorderGroups = { true },
                     onDeleteBooks = {})

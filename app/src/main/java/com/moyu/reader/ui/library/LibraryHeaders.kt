@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +60,9 @@ import androidx.compose.ui.unit.sp
 import com.moyu.reader.data.KIND_COMIC
 import com.moyu.reader.data.KIND_EBOOK
 import com.moyu.reader.ui.LocalMoyuReduceMotion
+import com.moyu.reader.ui.MoyuRadius
+import com.moyu.reader.ui.MoyuSpace
+import com.moyu.reader.ui.PageHeader
 import com.moyu.reader.ui.PaperDivider
 import com.moyu.reader.ui.PaperIconAction
 import com.moyu.reader.ui.PaperTextField
@@ -76,32 +78,30 @@ internal fun RootHeader(
     onSearchToggle: () -> Unit,
     onFocusHandled: () -> Unit,
     onImport: () -> Unit,
-    onSettings: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     // The title row and the search row share one fixed height, so opening search never shifts the shelf.
-    Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 6.dp).height(56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (searchVisible) {
+    if (searchVisible) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = MoyuSpace.gutter, end = MoyuSpace.snug, top = MoyuSpace.tight)
+                .height(60.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             PaperIconAction(Icons.AutoMirrored.Outlined.ArrowBack, "关闭搜索", onSearchToggle)
             PaperTextField(query, onQuery, "搜索书名", Modifier.weight(1f).focusRequester(focusRequester),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus(); keyboard?.hide() }),
                 trailing = { if (query.isNotEmpty()) PaperIconAction(Icons.Outlined.Close, "清空搜索", { onQuery("") }) },
             )
-        } else {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("墨屿", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif, fontSize = 28.sp))
-                Text("方寸之间，自有山海。", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
+        }
+    } else {
+        // The tagline stays off the shelf: this page opens many times a day, and a signature line
+        // repeated on every visit stops being read and starts being furniture.
+        PageHeader("墨屿") {
             PaperIconAction(Icons.Outlined.Search, "搜索书籍", onSearchToggle)
             PaperIconAction(Icons.Outlined.Add, "导入书籍", onImport, enabled = !importing)
-            PaperIconAction(Icons.Outlined.Settings, "设置", onSettings)
         }
     }
     LaunchedEffect(requestFocus) {
@@ -125,20 +125,22 @@ internal fun LibraryKindSwitch(
     // Read the pager here, not in LibraryScreen: the highlight can follow every frame without
     // recomposing both whole shelves.
     val progress = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 1f)
+    // No outline and no filled tray: the switch sits between the title and the shelf, so it has to
+    // weigh less than the cards below it or it reads as another card competing with them.
     Surface(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 10.dp),
-        shape = RoundedCornerShape(14.dp),
+        Modifier.fillMaxWidth().padding(start = MoyuSpace.gutter, end = MoyuSpace.gutter,
+            top = MoyuSpace.snug, bottom = MoyuSpace.tight),
+        shape = RoundedCornerShape(MoyuRadius.control),
         color = colors.surfaceContainer,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(40.dp).padding(gap)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(36.dp).padding(gap)) {
             // The highlight is driven by the pager's own progress, not by the settled kind:
             // it therefore travels with the finger instead of waiting for the page to stop.
             val segment = ((maxWidth - gap) / 2).coerceAtLeast(1.dp)
             val offset = (segment + gap) * progress.coerceIn(0f, 1f)
             Box(
                 Modifier.offset(x = offset).width(segment).fillMaxHeight()
-                    .clip(RoundedCornerShape(11.dp)).background(colors.primaryContainer),
+                    .clip(RoundedCornerShape(MoyuRadius.inset)).background(colors.surface),
             )
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 KindTab("漫画", comicCount, progress < 0.5f,
@@ -160,16 +162,16 @@ private fun KindTab(
 ) {
     val colors = MaterialTheme.colorScheme
     val foreground by animateColorAsState(
-        if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        if (isSelected) colors.primary else colors.onSurfaceVariant,
         animationSpec = if (LocalMoyuReduceMotion.current) snap() else tween(120),
         label = "shelf kind text",
     )
     Row(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(11.dp))
+        modifier.fillMaxHeight().clip(RoundedCornerShape(MoyuRadius.inset))
             .clickable(role = Role.Tab, interactionSource = remember { MutableInteractionSource() },
                 indication = null, onClick = onClick)
             .semantics { selected = isSelected; contentDescription = "$label，$count 本" }
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = MoyuSpace.tight),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -227,10 +229,10 @@ private fun HeaderAction(
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(12.dp))
+        modifier = modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(MoyuRadius.control))
             .background(if (filled && enabled) colors.primary else Color.Transparent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = MoyuSpace.snug, vertical = MoyuSpace.tight),
         contentAlignment = Alignment.Center,
     ) {
         Text(

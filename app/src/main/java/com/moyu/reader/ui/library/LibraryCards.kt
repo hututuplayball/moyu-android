@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,38 +42,42 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.moyu.reader.data.BookEntity
 import com.moyu.reader.data.KIND_EBOOK
+import com.moyu.reader.ui.MoyuRadius
+import com.moyu.reader.ui.MoyuSpace
+import com.moyu.reader.ui.MoyuStroke
 import kotlin.math.roundToInt
 
 @Composable
 internal fun ContinueReadingCard(book: BookEntity, kind: Int, onOpen: () -> Unit) {
     // A finished book stays here instead of vanishing: the shelf is where the reader last was.
     val label = if (book.isFinished()) "已读完" else "正在阅读"
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primary) {
+    val detail = when {
+        book.isTextLayout() -> "电子书 · ${book.formatLabel()} · ${(book.progress() * 100).roundToInt()}%"
+        kind == KIND_EBOOK -> "电子书 · 第 ${book.labeledPage} 页 / 共 ${book.labeledPageCount} 页"
+        else -> "第 ${book.labeledPage} 页 / 共 ${book.labeledPageCount} 页"
+    }
+    Surface(shape = RoundedCornerShape(MoyuRadius.card), color = MaterialTheme.colorScheme.primary) {
         Row(
             Modifier.testTag("continue-reading").fillMaxWidth().clickable(
                 role = Role.Button, onClickLabel = "继续阅读${book.title}", onClick = onOpen,
-            ).padding(16.dp).semantics { contentDescription = "$label ${book.title}，第 ${book.labeledPage} 页，共 ${book.labeledPageCount} 页" },
-            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
+            ).padding(MoyuSpace.roomy).semantics { contentDescription = "$label ${book.title}，$detail" },
+            horizontalArrangement = Arrangement.spacedBy(MoyuSpace.roomy),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             PdfCover(book, Modifier.width(52.dp).aspectRatio(0.72f))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MoyuSpace.hair)) {
                 Text(label, style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f))
                 Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onPrimary)
                 Text(
-                    when {
-                        book.isTextLayout() ->
-                            "电子书 · ${book.formatLabel()} · ${(book.progress() * 100).roundToInt()}%"
-                        kind == KIND_EBOOK -> "电子书 · 第 ${book.labeledPage} 页 / 共 ${book.labeledPageCount} 页"
-                        else -> "第 ${book.labeledPage} 页 / 共 ${book.labeledPageCount} 页"
-                    },
+                    detail,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
                 )
                 LinearProgressIndicator(
                     progress = { book.progress() },
-                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
+                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(MoyuRadius.inset)),
                     color = MaterialTheme.colorScheme.onPrimary,
                     trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f),
                     gapSize = 0.dp, drawStopIndicator = {},
@@ -91,24 +96,27 @@ internal fun ContinueReadingCard(book: BookEntity, kind: Int, onOpen: () -> Unit
 @Composable
 internal fun AllBooksCard(books: List<BookEntity>, kind: Int, onClick: () -> Unit) {
     val ebook = kind == KIND_EBOOK
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))) {
+    val label = if (ebook) "电子书书架" else "我的书架"
+    val heading = if (ebook) "全部电子书" else "全部漫画"
+    Surface(shape = RoundedCornerShape(MoyuRadius.card), color = MaterialTheme.colorScheme.surface,
+        border = MoyuStroke) {
         Row(
             Modifier.testTag("all-books").fillMaxWidth()
-                .clickable(role = Role.Button, onClickLabel = if (ebook) "打开全部电子书" else "打开全部漫画", onClick = onClick)
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
+                .clickable(role = Role.Button, onClickLabel = "打开$heading", onClick = onClick)
+                .padding(MoyuSpace.roomy),
+            horizontalArrangement = Arrangement.spacedBy(MoyuSpace.roomy),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             CoverStack(books, Modifier.width(52.dp).aspectRatio(0.72f))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(if (ebook) "电子书书架" else "我的书架", style = MaterialTheme.typography.labelSmall,
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MoyuSpace.hair)) {
+                Text(label, style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(if (ebook) "全部电子书" else "全部漫画", style = MaterialTheme.typography.titleMedium)
+                Text(heading, style = MaterialTheme.typography.titleMedium)
                 Text("${books.size} 本 · 可按分组整理", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                // Mirrors the reading progress bar so both entries share the same height.
-                Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)))
+                // Reserves the reading bar's height so both entries match, without drawing a bar that
+                // would read as "no progress yet" on a card that has no progress to show.
+                Spacer(Modifier.height(3.dp))
             }
             Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center) {
@@ -125,9 +133,8 @@ internal fun CoverStack(books: List<BookEntity>, modifier: Modifier = Modifier) 
     Box(modifier, contentAlignment = Alignment.Center) {
         val shown = books.take(3)
         if (shown.isEmpty()) {
-            Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))) {
+            Surface(Modifier.fillMaxSize(), shape = RoundedCornerShape(MoyuRadius.inset),
+                color = MaterialTheme.colorScheme.surfaceContainer, border = MoyuStroke) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.AutoMirrored.Outlined.MenuBook, null, Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
@@ -147,8 +154,11 @@ internal fun CoverStack(books: List<BookEntity>, modifier: Modifier = Modifier) 
 
 @Composable
 internal fun GroupSectionHeader() {
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("分组", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // No start padding: the grid already insets this row by the page gutter, so any extra would push
+    // the title to the right of the cards it introduces.
+    Row(Modifier.fillMaxWidth().padding(top = MoyuSpace.tight), verticalAlignment = Alignment.CenterVertically) {
+        Text("分组", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -160,13 +170,13 @@ internal fun ShelfCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(modifier, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))) {
+    Surface(modifier, shape = RoundedCornerShape(MoyuRadius.card), color = MaterialTheme.colorScheme.surface,
+        border = MoyuStroke) {
         // A long press belongs to the grid, which lifts the card and reorders groups.
         Column(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "打开$name", onClick = onClick)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(MoyuSpace.snug),
+            verticalArrangement = Arrangement.spacedBy(MoyuSpace.tight),
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(1.5f), contentAlignment = Alignment.Center) {
                 val shown = previews.take(3)
@@ -185,10 +195,10 @@ internal fun ShelfCard(
                     }
                 }
                 // The book count sits on the covers so the caption row stays a single line.
-                Surface(Modifier.align(Alignment.TopEnd), shape = RoundedCornerShape(50),
+                Surface(Modifier.align(Alignment.TopEnd), shape = RoundedCornerShape(MoyuRadius.inset),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))) {
-                    Text("$count 本", Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    border = MoyuStroke) {
+                    Text("$count 本", Modifier.padding(horizontal = MoyuSpace.tight, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -200,7 +210,7 @@ internal fun ShelfCard(
 @Composable
 internal fun NewGroupTile(onClick: () -> Unit) {
     Surface(
-        Modifier.testTag("new-group"), shape = RoundedCornerShape(18.dp), color = Color.Transparent,
+        Modifier.testTag("new-group"), shape = RoundedCornerShape(MoyuRadius.card), color = Color.Transparent,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)),
     ) {
         // Same padding, cover ratio and caption line as ShelfCard, so the two cells match in height.
@@ -208,8 +218,8 @@ internal fun NewGroupTile(onClick: () -> Unit) {
             Modifier.fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { contentDescription = "新建分组" }
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(MoyuSpace.snug),
+            verticalArrangement = Arrangement.spacedBy(MoyuSpace.tight),
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(1.5f), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),

@@ -181,7 +181,7 @@ internal fun ReaderToolRow(
 internal fun ReaderViewSwitch(state: PdfViewState, onPick: (Boolean) -> Unit, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val reduceMotion = LocalMoyuReduceMotion.current
-    val shape = RoundedCornerShape(11.dp)
+    val shape = RoundedCornerShape(MoyuRadius.control)
     if (!state.available) {
         Box(
             Modifier.height(32.dp).clip(shape).background(colors.surfaceContainer)
@@ -204,13 +204,13 @@ internal fun ReaderViewSwitch(state: PdfViewState, onPick: (Boolean) -> Unit, on
             animationSpec = if (reduceMotion) snap() else tween(240),
             label = "reader view highlight",
         )
-        Box(Modifier.offset(x = offset).width(segment).fillMaxHeight().clip(RoundedCornerShape(9.dp))
+        Box(Modifier.offset(x = offset).width(segment).fillMaxHeight().clip(RoundedCornerShape(MoyuRadius.inset))
             .background(colors.primaryContainer))
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             listOf(false to "原版", true to "文字版").forEach { (textView, label) ->
                 val selected = state.textView == textView
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(9.dp))
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(MoyuRadius.inset))
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                             role = Role.RadioButton, onClickLabel = label) { onPick(textView) }
                         .semantics { this.selected = selected; contentDescription = label }
@@ -658,10 +658,10 @@ private fun SpeechSwitchRow(
                 color = colors.onSurfaceVariant)
         }
         // Accessibility exposes only the row's switch action, not the decoration.
-        Box(Modifier.width(38.dp).heightIn(min = 24.dp).clip(RoundedCornerShape(12.dp))
+        Box(Modifier.width(38.dp).heightIn(min = 24.dp).clip(RoundedCornerShape(MoyuRadius.control))
             .background(trackColor).padding(3.dp).clearAndSetSemantics {}) {
             Box(Modifier.offset { IntOffset(thumbOffset.roundToPx(), 0) }.size(18.dp)
-                .clip(RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(MoyuRadius.inset))
                 .background(if (checked) colors.onPrimary else colors.surface))
         }
     }
@@ -689,7 +689,7 @@ internal fun SpeechBar(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(16.dp),
+    Surface(modifier = modifier, shape = RoundedCornerShape(MoyuRadius.card),
         color = MaterialTheme.colorScheme.surface.copy(alpha = .97f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f)),
         shadowElevation = 6.dp) {
@@ -724,7 +724,7 @@ private fun ReaderTool(icon: ImageVector, label: String, active: Boolean, modifi
         animationSpec = tween(120), label = "tool press",
     )
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(background)
+        modifier.clip(RoundedCornerShape(MoyuRadius.control)).background(background)
             .clickable(interactionSource = interaction, indication = null,
                 role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(vertical = 8.dp),
@@ -768,7 +768,7 @@ private fun PageThumbnail(session: PageSource, page: Int, selected: Boolean, onC
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { bitmap = null }
     }
-    Surface(onClick = onClick, shape = RoundedCornerShape(9.dp),
+    Surface(onClick = onClick, shape = RoundedCornerShape(MoyuRadius.inset),
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().aspectRatio(.7f).background(Color.White), contentAlignment = Alignment.Center) {

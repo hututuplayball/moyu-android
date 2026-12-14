@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -50,11 +48,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.moyu.reader.R
 import com.moyu.reader.data.BookEntity
 import com.moyu.reader.data.KIND_EBOOK
 import com.moyu.reader.ui.LocalMoyuReduceMotion
+import com.moyu.reader.ui.MoyuRadius
+import com.moyu.reader.ui.MoyuSpace
+import com.moyu.reader.ui.MoyuStroke
 import com.moyu.reader.ui.PaperAction
+import com.moyu.reader.ui.ShelfInvite
 import kotlin.math.roundToInt
 
 @Composable
@@ -74,12 +75,12 @@ internal fun BookTile(
     )
     Column(
         // Long press belongs to the grid recognizer, which lifts the cover and reorders it directly.
-        modifier.fillMaxWidth().testTag("book:${book.id}").clip(RoundedCornerShape(12.dp)).clickable(
+        modifier.fillMaxWidth().testTag("book:${book.id}").clip(RoundedCornerShape(MoyuRadius.control)).clickable(
             role = if (organizing) Role.Checkbox else Role.Button,
             onClickLabel = if (organizing) "选择${book.title}" else "打开${book.title}",
             onClick = onClick,
-        ).semantics { if (organizing) selected = isSelected }.padding(bottom = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        ).semantics { if (organizing) selected = isSelected }.padding(bottom = MoyuSpace.hair),
+        verticalArrangement = Arrangement.spacedBy(MoyuSpace.hair),
     ) {
         Box {
             PdfCover(book, Modifier.fillMaxWidth().aspectRatio(0.72f).graphicsLayer {
@@ -88,23 +89,25 @@ internal fun BookTile(
             })
             if (organizing) {
                 Surface(
-                    Modifier.align(Alignment.TopStart).padding(8.dp).size(24.dp), shape = CircleShape,
+                    Modifier.align(Alignment.TopStart).padding(MoyuSpace.tight).size(24.dp), shape = CircleShape,
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
                 ) {
-                    if (isSelected) Icon(Icons.Outlined.Check, null, Modifier.padding(4.dp),
+                    if (isSelected) Icon(Icons.Outlined.Check, null, Modifier.padding(MoyuSpace.hair),
                         tint = MaterialTheme.colorScheme.onPrimary)
                 }
             } else if (isUnavailable) {
-                Surface(Modifier.align(Alignment.TopEnd).padding(8.dp).testTag("unavailable:${book.id}"),
-                    shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.errorContainer) {
-                    Text("原文件失效", Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                Surface(Modifier.align(Alignment.TopEnd).padding(MoyuSpace.tight).testTag("unavailable:${book.id}"),
+                    shape = RoundedCornerShape(MoyuRadius.inset), color = MaterialTheme.colorScheme.errorContainer) {
+                    Text("原文件失效", Modifier.padding(horizontal = MoyuSpace.tight, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
                 }
             } else if (book.isFinished()) {
-                Surface(Modifier.align(Alignment.TopEnd).padding(8.dp), shape = RoundedCornerShape(8.dp),
+                Surface(Modifier.align(Alignment.TopEnd).padding(MoyuSpace.tight),
+                    shape = RoundedCornerShape(MoyuRadius.inset),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)) {
-                    Text("已读完", Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                    Text("已读完",
+                        Modifier.padding(horizontal = MoyuSpace.tight, vertical = 2.dp),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
@@ -131,7 +134,7 @@ internal fun BookTile(
             )
             LinearProgressIndicator(
                 progress = { book.progress() },
-                modifier = Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)),
+                modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(MoyuRadius.inset)),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                 gapSize = 0.dp, drawStopIndicator = {},
@@ -148,8 +151,9 @@ internal fun BookTile(
 
 @Composable
 internal fun ImportStatus() {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Surface(shape = RoundedCornerShape(MoyuRadius.card), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(MoyuSpace.roomy).semantics { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(MoyuSpace.tight)) {
             Text("正在导入，请稍候…", style = MaterialTheme.typography.bodyMedium)
             if (!LocalMoyuReduceMotion.current) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp))
         }
@@ -168,13 +172,14 @@ internal fun OrganizeBar(
     onHeight: (Int) -> Unit,
 ) {
     Surface(
-        Modifier.testTag("organize-bar").fillMaxWidth().onSizeChanged { onHeight(it.height) }.padding(12.dp),
-        shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+        Modifier.testTag("organize-bar").fillMaxWidth().onSizeChanged { onHeight(it.height) }.padding(MoyuSpace.snug),
+        shape = RoundedCornerShape(MoyuRadius.card), color = MaterialTheme.colorScheme.surface,
+        border = MoyuStroke,
         shadowElevation = 10.dp,
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            Modifier.fillMaxWidth().padding(start = MoyuSpace.roomy, end = MoyuSpace.tight,
+                top = MoyuSpace.tight, bottom = MoyuSpace.tight),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
@@ -213,10 +218,10 @@ private fun BarAction(
         else -> colors.primary
     }
     Box(
-        modifier = modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(9.dp))
+        modifier = modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(MoyuRadius.control))
             .background(if (primary && enabled) colors.primary else Color.Transparent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (primary) 14.dp else 9.dp, vertical = 8.dp),
+            .padding(horizontal = if (primary) 14.dp else MoyuSpace.tight, vertical = MoyuSpace.tight),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = foreground, maxLines = 1)
@@ -230,32 +235,29 @@ internal fun LibraryEmptyState(
     importing: Boolean,
     onImport: () -> Unit,
     onReset: () -> Unit,
-    scoped: Boolean,
     modifier: Modifier = Modifier,
     kind: Int = 0,
 ) {
     val ebook = kind == KIND_EBOOK
+    // An empty shelf is the same moment whether it holds comics or ebooks, so both use one shape.
+    if (emptyLibrary) {
+        ShelfInvite(
+            title = if (ebook) "让第一本电子书，住进墨屿" else "让第一本漫画书，住进墨屿",
+            actionLabel = if (ebook) "导入电子书" else "导入漫画",
+            importing = importing,
+            onImport = onImport,
+            modifier = modifier,
+        )
+        return
+    }
     Column(modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
-        when {
-            // Each shelf keeps its own invitation until that shelf itself has books.
-            emptyLibrary -> Image(painterResource(R.drawable.ic_moyu), null, Modifier.size(64.dp))
-            else -> Icon(if (searching) Icons.Outlined.Search else Icons.AutoMirrored.Outlined.MenuBook,
-                null, Modifier.size(34.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
-        }
-        Text(when {
-            emptyLibrary -> if (ebook) "让第一本电子书，住进墨屿" else "让第一本漫画书，住进墨屿"
-            searching -> "没有找到匹配的书"
-            scoped -> "一角山海，尚未入墨。"
-            else -> "书架暂时空着"
-        }, style = MaterialTheme.typography.titleMedium)
-        when {
-            emptyLibrary -> PaperAction(
-                if (importing) "正在导入…" else if (ebook) "导入电子书" else "导入漫画",
-                onImport, enabled = !importing, primary = true,
-            )
-            searching -> PaperAction("清除搜索", onReset)
-            scoped -> PaperAction("返回书架", onReset)
-        }
+        Icon(if (searching) Icons.Outlined.Search else Icons.AutoMirrored.Outlined.MenuBook,
+            null, Modifier.size(34.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+        Text(
+            if (searching) "没有找到匹配的书" else "一角山海，尚未入墨。",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (searching) PaperAction("清除搜索", onReset) else PaperAction("返回书架", onReset)
     }
 }

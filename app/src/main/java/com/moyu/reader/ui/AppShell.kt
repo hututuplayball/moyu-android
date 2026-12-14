@@ -1,8 +1,5 @@
 package com.moyu.reader.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,11 +80,8 @@ private fun TabItem(tab: AppTab, selected: Boolean, modifier: Modifier, onClick:
     val tint = if (selected) colors.primary else colors.onSurfaceVariant
     // The tint alone was too quiet to say where you are: at a glance the tabs looked the same.
     // A pill behind the selected tab gives the bar one clear mark, and the label rides inside it.
-    val pill by animateColorAsState(
-        if (selected) colors.primaryContainer else Color.Transparent,
-        animationSpec = if (LocalMoyuReduceMotion.current) snap() else tween(160),
-        label = "tab pill",
-    )
+    // No crossfade: two pills fading over each other while the icons snapped colour read as a blink.
+    val pill = if (selected) colors.primaryContainer else Color.Transparent
     Box(
         modifier.fillMaxHeight().selectable(
             selected = selected, role = Role.Tab,

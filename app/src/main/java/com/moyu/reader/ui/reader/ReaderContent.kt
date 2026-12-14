@@ -598,6 +598,9 @@ internal fun ReaderContent(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
                             when {
+                                // The chapter named while dragging is the one the requested position
+                                // falls in; the percentage on the right says where inside it the
+                                // jump lands.
                                 source != null && (pendingPercent != null || slider != null) -> {
                                     val offset = (source.characterCount.toLong() * shownProgress!! / 100f).toInt()
                                     source.chapterTitleForOffset(offset) ?: "正文"
@@ -605,16 +608,18 @@ internal fun ReaderContent(
                                 source != null -> source.chapterTitleForOffset(chromeAnchor) ?: "正文"
                                 else -> "${shownPage + 1} / ${state.pageCount}"
                             },
+                            // A long chapter title must ellipsize instead of pushing the percentage
+                            // off the row.
+                            modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelLarge,
                         )
-                        if (shownProgress == null) {
-                            Text(
-                                "${((shownPage + 1f) / state.pageCount * 100).roundToInt()}%",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        Text(
+                            if (shownProgress != null) "${shownProgress.roundToInt()}%"
+                            else "${((shownPage + 1f) / state.pageCount * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     Box(Modifier.padding(horizontal = 22.dp)) {
                         PaperSlider(

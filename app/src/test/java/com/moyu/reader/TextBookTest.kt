@@ -443,6 +443,38 @@ class TextBookTest {
         }
     }
 
+    @Test fun aPositionSavedOnTheLastPageOfAChapterStaysReachable() = runBlocking {
+        val directory = File(RuntimeEnvironment.getApplication().cacheDir, "boundary-${System.nanoTime()}")
+        assertTrue(directory.mkdirs())
+        val file = File(directory, "novel.txt")
+        file.writeText(buildString {
+            listOf("第一章 起点", "第二章 行路", "第三章 归途").forEach { title ->
+                append("$title\n\n")
+                repeat(40) { append("山间的风把云吹开一线，晨光落在石阶上，远处的鸟鸣一声接着一声地传来。\n\n") }
+            }
+        })
+        val source = TextPageSource.open(file, FORMAT_TEXT, TextReadingSettings(), PageSize(600, 900), 2f)
+        try {
+            // Half way down the last page of chapter two: the screen shows its body on top and the
+            // next chapter's heading below.
+            source.loadInitial(source.chapterStartOffset(1))
+            val lastPage = source.pageCount - 1
+            val anchor = source.charOffsetAtPageOffset(lastPage, 450, 600)
+            assertTrue(anchor > source.charOffsetOfPage(lastPage))
+            // A page that ends the window cannot be scrolled into, so the window must reach past
+            // the restored page or the list clamps the offset back to the page top.
+            source.loadInitial(anchor)
+            val position = source.positionForCharOffset(anchor, 600)
+            assertTrue("offset=$position pages=${source.pageCount}", position.page < source.pageCount - 1)
+            assertTrue(position.pageOffset > 0)
+            assertEquals(anchor, source.charOffsetAtPageOffset(position.page, position.pageOffset, 600))
+        } finally {
+            source.close()
+            file.delete()
+            directory.delete()
+        }
+    }
+
     @Test fun restyleRepaintsPagesWithoutMovingThem() = runBlocking {
         val directory = File(RuntimeEnvironment.getApplication().cacheDir, "restyle-${System.nanoTime()}")
         assertTrue(directory.mkdirs())

@@ -651,6 +651,19 @@ class TextPageSource private constructor(
             // their page by character offset, so the extra pages cannot shift the anchor.
             if (chapter > 0) slices += ChapterSlice(chapter - 1, paginateChapter(chapter - 1))
             slices += ChapterSlice(chapter, paginateChapter(chapter))
+            rebuildPages()
+            // A page that ends the window cannot be scrolled into: a text page is one screen
+            // tall, so the list has nothing below it and clamps the requested offset back to the
+            // page top. A position saved half a page above a chapter heading then comes back a
+            // page earlier. One chapter ahead keeps such a line reachable; a page top needs
+            // nothing, so the window stays as small as it was.
+            while (hasNextChapter()) {
+                val restored = positionForCharOffset(offset, pageWidth)
+                if (restored.page != pages.lastIndex || restored.pageOffset <= 0) break
+                val next = slices.last().index + 1
+                slices += ChapterSlice(next, paginateChapter(next))
+                rebuildPages()
+            }
             generation++
             bitmaps.evictAll()
             rebuildPages()

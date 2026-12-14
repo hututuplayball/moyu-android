@@ -189,63 +189,56 @@ class MainActivity : ComponentActivity() {
                             // Everything else lives inside the shell: content in the middle, the
                             // bottom bar belongs to navigation only.
                             AppShell(tab = tab, onTab = { tab = it }) {
-                                AnimatedContent(
-                                    targetState = tab,
-                                    transitionSpec = {
-                                        val duration = if (motion) 160 else 0
-                                        fadeIn(tween(duration)) togetherWith fadeOut(tween(duration / 2))
-                                    },
-                                    label = "tabs",
-                                ) { current ->
-                                    when (current) {
-                                        AppTab.Reading -> LibraryScreen(
-                                            books = books,
-                                            importing = importing,
-                                            kind = libraryKind,
-                                            onKind = vm::setLibraryKind,
-                                            onImport = {
-                                                comicImporter.launch(arrayOf(
-                                                    "application/pdf",
-                                                    "application/zip",
-                                                    "application/x-zip-compressed",
-                                                    "application/vnd.comicbook+zip",
-                                                    "application/x-cbz",
-                                                    // A comic can also arrive as a fixed-layout EPUB.
-                                                    "application/epub+zip",
-                                                    "application/octet-stream",
-                                                ))
-                                            },
-                                            onImportEbook = {
-                                                ebookImporter.launch(arrayOf(
-                                                    "application/pdf",
-                                                    "application/epub+zip",
-                                                    "application/zip",
-                                                    "text/plain",
-                                                    "application/octet-stream",
-                                                ))
-                                            },
-                                            onOpen = vm::open,
-                                            groups = groups,
-                                            onCreateGroup = vm::createGroup,
-                                            onRenameGroup = vm::renameGroup,
-                                            onDeleteGroup = vm::deleteGroup,
-                                            onMoveBooks = vm::moveBooks,
-                                            onReorderBooks = vm::reorderBooks,
-                                            onReorderGroups = vm::reorderGroups,
-                                            onDeleteBooks = vm::deleteBooks,
-                                            unavailable = unavailable,
-                                        )
-                                        AppTab.Settings -> SettingsScreen(
-                                            preferences = preferences,
-                                            onBack = { tab = AppTab.Reading },
-                                            onTheme = vm::setTheme,
-                                            onDefaultMode = vm::setDefaultMode,
-                                            onRightToLeft = vm::setRightToLeft,
-                                            onKeepScreenOn = vm::setKeepScreenOn,
-                                            version = BuildConfig.VERSION_NAME,
-                                            onPrefetchRadius = vm::setPrefetchRadius,
-                                        )
-                                    }
+                                // The tabs swap outright. A crossfade drew the shelf and the settings
+                                // page on top of each other for a moment, which read as a flicker.
+                                when (tab) {
+                                    AppTab.Reading -> LibraryScreen(
+                                        books = books,
+                                        importing = importing,
+                                        kind = libraryKind,
+                                        onKind = vm::setLibraryKind,
+                                        onImport = {
+                                            comicImporter.launch(arrayOf(
+                                                "application/pdf",
+                                                "application/zip",
+                                                "application/x-zip-compressed",
+                                                "application/vnd.comicbook+zip",
+                                                "application/x-cbz",
+                                                // A comic can also arrive as a fixed-layout EPUB.
+                                                "application/epub+zip",
+                                                "application/octet-stream",
+                                            ))
+                                        },
+                                        onImportEbook = {
+                                            ebookImporter.launch(arrayOf(
+                                                "application/pdf",
+                                                "application/epub+zip",
+                                                "application/zip",
+                                                "text/plain",
+                                                "application/octet-stream",
+                                            ))
+                                        },
+                                        onOpen = vm::open,
+                                        groups = groups,
+                                        onCreateGroup = vm::createGroup,
+                                        onRenameGroup = vm::renameGroup,
+                                        onDeleteGroup = vm::deleteGroup,
+                                        onMoveBooks = vm::moveBooks,
+                                        onReorderBooks = vm::reorderBooks,
+                                        onReorderGroups = vm::reorderGroups,
+                                        onDeleteBooks = vm::deleteBooks,
+                                        unavailable = unavailable,
+                                    )
+                                    AppTab.Settings -> SettingsScreen(
+                                        preferences = preferences,
+                                        onBack = { tab = AppTab.Reading },
+                                        onTheme = vm::setTheme,
+                                        onDefaultMode = vm::setDefaultMode,
+                                        onRightToLeft = vm::setRightToLeft,
+                                        onKeepScreenOn = vm::setKeepScreenOn,
+                                        version = BuildConfig.VERSION_NAME,
+                                        onPrefetchRadius = vm::setPrefetchRadius,
+                                    )
                                 }
                             }
                         }

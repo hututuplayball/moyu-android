@@ -244,17 +244,21 @@ internal fun ReaderPageEffects(
             // that cancels a running fling. Wait for the reader to settle, otherwise a backward
             // fling is cut dead in its tracks.
             if (!scrolling && page <= PREVIOUS_CHAPTER_PAGES_LEFT && text.hasPreviousChapter()) {
-                val keepScroll = state.offset
+                // The window is about to renumber every page. Remember the line on screen as a
+                // character anchor first, then resolve the new page from the text: index arithmetic
+                // drifts by a page whenever a restore jump and this prepend overlap.
+                val anchor = state.lineAnchorNow()
                 var added = 0
                 while (added == 0 && text.hasPreviousChapter()) {
                     added = text.loadPreviousChapter()
                 }
                 if (added > 0) {
                     state.pagesChanged()
-                    state.currentPage += added
-                    state.pendingJump = state.currentPage
-                    // Page indices shifted, the line on screen did not: carry its pixel offset.
-                    state.pendingJumpScroll = keepScroll
+                    val position = text.positionForCharOffset(anchor, viewport.viewport.width)
+                    state.currentPage = position.page
+                    state.pendingJump = position.page
+                    // Page indices shifted, the line on screen did not: bring that line back to the top.
+                    state.pendingJumpScroll = position.pageOffset
                 }
             }
         }

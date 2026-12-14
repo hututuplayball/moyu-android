@@ -44,6 +44,27 @@ class TextBookTest {
         assertEquals(3, document.chapters[1].paragraphIndex)
     }
 
+    @Test fun txtContentsPageDoesNotOpenChapters() {
+        val text = "目录\n第一章 起点\n第二章 行路\n第三章 归途\n\n第一章 起点\n山里的清晨来得很慢。\n\n第二章 行路\n夜色渐深。\n"
+        val document = TxtParser.read(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
+        assertEquals(2, document.chapters.size)
+        assertEquals("第一章 起点", document.chapters[0].title)
+        assertEquals("第二章 行路", document.chapters[1].title)
+        // The contents page stays readable, it just is not a row of chapters any more.
+        assertEquals("第一章 起点", document.paragraphs[1].text)
+        assertTrue(!document.paragraphs[1].title)
+        assertTrue(!document.paragraphs[2].title)
+        assertTrue(!document.paragraphs[3].title)
+        assertEquals(4, document.chapters[0].paragraphIndex)
+    }
+
+    @Test fun txtKeepsAVolumeLineThatSitsAboveAChapter() {
+        val text = "第一卷 山中\n第一章 起点\n山里的清晨来得很慢。\n"
+        val document = TxtParser.read(ByteArrayInputStream(text.toByteArray(Charsets.UTF_8)))
+        assertEquals(2, document.chapters.size)
+        assertEquals("第一卷 山中", document.chapters[0].title)
+    }
+
     @Test fun txtFallsBackToGbkWhenUtf8Fails() {
         val document = TxtParser.read(ByteArrayInputStream("第一章 天光\n他推开门，院子里落满了槐花。".toByteArray(charset("GBK"))))
         assertEquals("第一章 天光", document.paragraphs[0].text)
@@ -58,6 +79,19 @@ class TextBookTest {
         val binary = ByteArray(64) { index -> if (index == 32) 0 else (index + 65).toByte() }
         assertTrue(!TextEncoding.looksLikeText(binary, binary.size))
         assertTrue(!TextEncoding.looksLikeText("短".toByteArray(), 1))
+    }
+
+    @Test fun looksLikeTextAcceptsUtf16WithABom() {
+        // Notepad's "Unicode" save carries a NUL in every character, and a converted novel may open
+        // with a decorative rule that is not readable text at all.
+        val text = "\uFE35".repeat(24) + "\r\n" + "第一章 天光，他推开门，院子里落满了槐花。".repeat(40)
+        val bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE)
+        assertTrue(TextEncoding.looksLikeText(bytes))
+        assertTrue(TextEncoding.looksLikeText(bytes, 1024))
+        // A probe that ends inside a character must not turn the file into garbage.
+        assertTrue(TextEncoding.looksLikeText(bytes, 1023))
+        // Without the BOM the NUL bytes still read as binary.
+        assertTrue(!TextEncoding.looksLikeText(text.toByteArray(Charsets.UTF_16LE)))
     }
 
     @Test fun epubFollowsSpineAndUsesNcxTitles() {
@@ -178,10 +212,42 @@ class TextBookTest {
 </p><p>山里的<br/>清晨来得很慢。</p></body></html>""",
         )))
         assertEquals(4, document.paragraphs.size)
-        // Source line breaks are cosmetic; only block tags and <br> may split the text.
-        assertEquals("他推开门，院子里 落满了槐花。", document.paragraphs[1].text)
+        // Source line breaks are cosmetic: only block tags and <br> may split the text, and a break
+        // between two Chinese characters is not a word space.
+        assertEquals("他推开门，院子里落满了槐花。", document.paragraphs[1].text)
         assertEquals("山里的", document.paragraphs[2].text)
         assertEquals("清晨来得很慢。", document.paragraphs[3].text)
+    }
+
+    @Test fun epubDropsTheIndentationBetweenPerGlyphSpans() {
+        val document = EpubPackageReader.read(ByteArrayInputStream(zipOf(
+            "META-INF/container.xml" to containerXml(),
+            "OEBPS/content.opf" to opf(
+                manifest = """<item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>""",
+                spine = """<spine><itemref idref="ch1"/></spine>""",
+                version = "3.0",
+            ),
+            "OEBPS/ch1.xhtml" to """<?xml version="1.0" encoding="UTF-8"?>
+<html><body><h1>第一章 起点</h1><p><span>图</span>
+<span>书</span>
+<span>在版</span>（<span>CIP</span>）数据</p></body></html>""",
+        )))
+        assertEquals("图书在版（CIP）数据", document.paragraphs[1].text)
+    }
+
+    @Test fun epubKeepsTheSpaceBetweenLatinWordsAcrossTags() {
+        val document = EpubPackageReader.read(ByteArrayInputStream(zipOf(
+            "META-INF/container.xml" to containerXml(),
+            "OEBPS/content.opf" to opf(
+                manifest = """<item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>""",
+                spine = """<spine><itemref idref="ch1"/></spine>""",
+                version = "3.0",
+            ),
+            "OEBPS/ch1.xhtml" to """<?xml version="1.0" encoding="UTF-8"?>
+<html><body><h1>Chapter 1</h1><p><span>Hello</span>
+<span>World</span></p></body></html>""",
+        )))
+        assertEquals("Hello World", document.paragraphs[1].text)
     }
 
     @Test fun epubUsesTheDocumentsOwnHeadingWhenThereIsNoNavigation() {

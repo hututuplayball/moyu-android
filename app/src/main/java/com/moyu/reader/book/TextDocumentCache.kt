@@ -100,8 +100,9 @@ class TextDocumentCache(private val directory: File) {
 
     private companion object {
         const val MAGIC = "MOYU-TEXT-DOC"
-        // v3: every leading repeat of a chapter heading is dropped, not only the first one.
-        const val VERSION = 3
+        // v4: source line breaks between Chinese characters no longer become spaces, and a TXT
+        // contents page no longer opens chapters.
+        const val VERSION = 4
         const val MAX_PARAGRAPHS = 1_000_000
         const val MAX_PARAGRAPH_BYTES = 8 * 1024 * 1024
         const val MAX_CHARS = 64 * 1024 * 1024

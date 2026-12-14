@@ -25,7 +25,6 @@ object EpubPackageReader {
     private const val MAX_LEADING_HEADINGS = 3
     private const val CONTAINER_ENTRY = "META-INF/container.xml"
     private val TEXT_EXTENSIONS = setOf("xhtml", "html", "htm")
-    private val WHITESPACE = Regex("\\s+")
     // A heading may be repeated as the first body block; this recognises chapter openers even when
     // the navigation label and the document's own heading spell the title slightly differently.
     private val CHAPTER_OPENER = Regex(
@@ -301,7 +300,7 @@ object EpubPackageReader {
                 XmlPullParser.END_TAG -> when (parser.name.lowercase()) {
                     "nav" -> inToc = false
                     "a" -> {
-                        val title = label?.toString()?.replace(WHITESPACE, " ")?.trim()
+                        val title = label?.toString()?.let { collapseSourceWhitespace(it) }?.trim()
                         val target = href
                         if (!title.isNullOrBlank() && !target.isNullOrBlank()) {
                             val path = join(directory, target.substringBefore('#'))
@@ -331,15 +330,91 @@ object EpubPackageReader {
     }
 
     /** HtmlCompat flattens block elements into newlines; empty lines never become paragraphs. */
-    private fun htmlBlocks(html: String): List<String> = textBlocks(html.replace(WHITESPACE, " "))
+    private fun htmlBlocks(html: String): List<String> = textBlocks(collapseSourceWhitespace(html))
 
     /** The document's own heading: plenty of books ship without any navigation labels. */
     private fun htmlHeading(html: String): String? = HEADING.find(html)
         ?.groupValues
         ?.getOrNull(1)
-        ?.let { textBlocks(it.replace(WHITESPACE, " ")) }
+        ?.let { textBlocks(collapseSourceWhitespace(it)) }
         ?.joinToString(" ")
         ?.takeIf { it.isNotEmpty() }
+
+    /**
+     * Collapses source whitespace to single spaces, except where a line break only wrapped Chinese
+     * text. A scan-converted book puts every glyph in its own span, so turning the indentation
+     * between those spans into spaces is what rendered a contents page as "图 书 在 版 编 目".
+     */
+    private fun collapseSourceWhitespace(html: String): String {
+        val out = StringBuilder(html.length)
+        var lastVisible: Char? = null
+        var index = 0
+        while (index < html.length) {
+            val char = html[index]
+            when {
+                char == '<' -> {
+                    val end = skipTag(html, index)
+                    out.append(html, index, end)
+                    index = end
+                }
+                isSourceSpace(char) -> {
+                    var end = index
+                    var wrapped = false
+                    while (end < html.length && isSourceSpace(html[end])) {
+                        if (html[end] == '\n' || html[end] == '\r') wrapped = true
+                        end++
+                    }
+                    if (!(wrapped && (isCjk(lastVisible) || isCjk(visibleAt(html, end))))) out.append(' ')
+                    index = end
+                }
+                else -> {
+                    lastVisible = char
+                    out.append(char)
+                    index++
+                }
+            }
+        }
+        return out.toString()
+    }
+
+    private fun isSourceSpace(char: Char): Boolean =
+        char == ' ' || char == '\t' || char == '\n' || char == '\r' || char == '\u000B' || char == '\u000C'
+
+    /** Curly quotes stay out of this set: English prose puts a real space beside them. */
+    private fun isCjk(char: Char?): Boolean {
+        val code = char?.code ?: return false
+        return code in 0x4E00..0x9FFF || code in 0x3400..0x4DBF || code in 0xF900..0xFAFF ||
+            code in 0x3000..0x303F || code in 0xFF00..0xFFEF || code in 0xFE30..0xFE4F
+    }
+
+    private fun skipTag(html: String, start: Int): Int {
+        var index = start + 1
+        var quote: Char? = null
+        while (index < html.length) {
+            val char = html[index]
+            when {
+                quote != null -> if (char == quote) quote = null
+                char == '"' || char == '\'' -> quote = char
+                char == '>' -> return index + 1
+            }
+            index++
+        }
+        return html.length
+    }
+
+    /** The next character a reader would actually see, skipping the markup in between. */
+    private fun visibleAt(html: String, start: Int): Char? {
+        var index = start
+        while (index < html.length) {
+            val char = html[index]
+            when {
+                char == '<' -> index = skipTag(html, index)
+                isSourceSpace(char) -> index++
+                else -> return char
+            }
+        }
+        return null
+    }
 
     /** Source newlines inside a paragraph are cosmetic: only block tags and <br> may split text. */
     private fun textBlocks(html: String): List<String> = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY)

@@ -93,6 +93,8 @@ fun ReaderScreen(
     speechPreferences: SpeechPreferences = SpeechPreferences(),
     onSpeech: (String?, String?, Float) -> Unit = { _, _, _ -> },
     onSpeechBackground: (Boolean) -> Unit = {},
+    landscape: Boolean = false,
+    onLandscape: (Boolean) -> Unit = {},
 ) {
     var session by remember(book.id) { mutableStateOf<PageSource?>(null) }
     var restoredSize by remember(book.id) { mutableStateOf<PageSize?>(null) }
@@ -469,6 +471,8 @@ fun ReaderScreen(
                 }
             },
             onAnchorJump = openAtChar,
+            landscape = landscape,
+            onLandscape = onLandscape,
         )
     } else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (error == null) CircularProgressIndicator()

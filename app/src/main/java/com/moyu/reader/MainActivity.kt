@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -123,6 +124,8 @@ class MainActivity : ComponentActivity() {
             // Which area the shell is showing. The reader is not one of them: it takes the whole
             // window and brings its own chrome.
             var tab by rememberSaveable { mutableStateOf(AppTab.Reading) }
+            // Turning the reader sideways is a reading choice, so it outlives the rotation it causes.
+            var landscape by rememberSaveable { mutableStateOf(false) }
             // The shelf is large to compose; defer it one frame so the launch screen paints immediately.
             var shelfVisible by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
@@ -150,6 +153,15 @@ class MainActivity : ComponentActivity() {
                     }
                     onDispose { }
                 }
+                // Only the reader may be turned sideways; every other area follows the system again.
+                DisposableEffect(screen, landscape) {
+                    requestedOrientation = if (screen == "reader" && landscape) {
+                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    } else {
+                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                    onDispose { }
+                }
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     if (shelfVisible) AnimatedContent(
                         targetState = screen,
@@ -170,7 +182,8 @@ class MainActivity : ComponentActivity() {
                                     onTextPosition = vm::updateTextPosition, onView = vm::setReadView,
                                     onRelinked = { vm.clearUnavailable(selected.id) },
                                     speechPreferences = speech, onSpeech = vm::setSpeech,
-                                    onSpeechBackground = vm::setSpeechBackground)
+                                    onSpeechBackground = vm::setSpeechBackground,
+                                    landscape = landscape, onLandscape = { landscape = it })
                             }
                         } else {
                             // Everything else lives inside the shell: content in the middle, the

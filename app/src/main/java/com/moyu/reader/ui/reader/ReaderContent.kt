@@ -115,6 +115,8 @@ internal fun ReaderContent(
     onChapterJump: (Int) -> Unit,
     onSeek: (Int) -> Unit,
     onAnchorJump: (Int) -> Unit,
+    landscape: Boolean,
+    onLandscape: (Boolean) -> Unit,
 ) {
     val restoredPage = remember(book.id) { book.currentPage }
     val state = rememberReaderPageState(
@@ -643,7 +645,9 @@ internal fun ReaderContent(
                         mode = state.mode,
                         brightness = brightness,
                         speechAvailable = speechAvailable,
+                        landscape = landscape,
                         onPanel = { panel = it },
+                        onLandscape = onLandscape,
                     )
                 }
                 ReaderPanel.Bookmarks -> BookmarksPanel(

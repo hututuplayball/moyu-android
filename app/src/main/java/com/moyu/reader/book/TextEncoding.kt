@@ -32,8 +32,15 @@ object TextEncoding {
     fun looksLikeText(bytes: ByteArray, length: Int = bytes.size): Boolean {
         val probeLength = length.coerceIn(0, bytes.size)
         if (probeLength < MIN_PROBE_BYTES) return false
-        for (index in 0 until probeLength) if (bytes[index] == 0.toByte()) return false
-        val text = decodeProbe(bytes, probeLength) ?: return false
+        // UTF-16 carries a NUL in nearly every character, so its BOM has to be read before the
+        // bytes are judged: Notepad's "Unicode" save is a common way to get such a novel.
+        val declared = when {
+            bytes.startsWith(0xFF, 0xFE) -> StandardCharsets.UTF_16LE
+            bytes.startsWith(0xFE, 0xFF) -> StandardCharsets.UTF_16BE
+            else -> null
+        }
+        if (declared == null && (0 until probeLength).any { bytes[it] == 0.toByte() }) return false
+        val text = decodeProbe(bytes, probeLength, declared) ?: return false
         if (text.isBlank()) return false
         return readableChars(text) >= text.length * READABLE_RATIO
     }
@@ -42,9 +49,11 @@ object TextEncoding {
      * Import sniffs only a prefix of the file, so its last character may be cut in half — a GBK
      * novel would then look like garbage. UTF-8 is tried first, and both encodings get a retry
      * with up to [MAX_CHAR_BYTES] trailing bytes dropped before the file is called unsupported.
+     * A BOM names its own encoding, which is then the only one worth trying.
      */
-    private fun decodeProbe(bytes: ByteArray, length: Int): String? {
-        for (charset in arrayOf(StandardCharsets.UTF_8, GBK)) {
+    private fun decodeProbe(bytes: ByteArray, length: Int, declared: Charset? = null): String? {
+        val charsets = if (declared != null) arrayOf(declared) else arrayOf(StandardCharsets.UTF_8, GBK)
+        for (charset in charsets) {
             for (trim in 0 until MAX_CHAR_BYTES) {
                 val end = length - trim
                 if (end <= 0) return null

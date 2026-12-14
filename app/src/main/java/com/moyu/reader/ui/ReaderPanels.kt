@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.SwapVert
@@ -140,7 +141,9 @@ internal fun ReaderToolRow(
     mode: String,
     brightness: Float,
     speechAvailable: Boolean,
+    landscape: Boolean,
     onPanel: (ReaderPanel) -> Unit,
+    onLandscape: (Boolean) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         ReaderTool(Icons.Rounded.Bookmark, "书签", bookmarked, Modifier.weight(1f)) {
@@ -168,6 +171,9 @@ internal fun ReaderToolRow(
             ReaderTool(Icons.Rounded.Headphones, "朗读", false, Modifier.weight(1f)) {
                 onPanel(ReaderPanel.Speech)
             }
+        }
+        ReaderTool(Icons.Rounded.ScreenRotation, "横屏", landscape, Modifier.weight(1f)) {
+            onLandscape(!landscape)
         }
     }
 }
